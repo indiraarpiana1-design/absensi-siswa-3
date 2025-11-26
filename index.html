@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Absensi Siswa</title>
+    <!-- Memuat Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Memuat Font Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Menggunakan font Inter sebagai default */
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Menyembunyikan halaman/tab yang tidak aktif */
+        .page {
+            display: none;
+        }
+        .page.active {
+            display: block;
+        }
+        /* Custom style untuk radio button yang lebih menarik */
+        .status-radio:checked + label {
+            transform: scale(1.05);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+
+    <div class="container mx-auto max-w-4xl p-4 sm:p-8">
+        
+        <!-- Judul Aplikasi -->
+        <header class="mb-6">
+            <h1 class="text-3xl font-bold text-gray-800">Aplikasi Absensi Siswa Digital</h1>
+            <p class="text-gray-600">Catat absensi harian, kelola siswa, dan lihat rekapitulasi.</p>
+        </header>
+
+        <!-- Tombol Navigasi Tab -->
+        <nav class="mb-6 bg-white rounded-lg shadow-sm p-2 flex space-x-2">
+            <button data-tab="absen" class="tab-btn flex-1 py-2 px-4 rounded-md font-medium text-sm sm:text-base text-white bg-blue-600">Input Absensi</button>
+            <button data-tab="siswa" class="tab-btn flex-1 py-2 px-4 rounded-md font-medium text-sm sm:text-base text-gray-600 bg-gray-100 hover:bg-gray-200">Manajemen Siswa</button>
+            <button data-tab="rekap" class="tab-btn flex-1 py-2 px-4 rounded-md font-medium text-sm sm:text-base text-gray-600 bg-gray-100 hover:bg-gray-200">Rekapitulasi</button>
+        </nav>
+
+        <!-- Pesan Sukses (disembunyikan) -->
+        <div id="success-message" class="hidden mb-4 p-4 bg-green-100 text-green-700 border border-green-300 rounded-lg">
+            Absensi berhasil disimpan!
+        </div>
+
+        <!-- === HALAMAN 1: INPUT ABSENSI === -->
+        <main id="page-absen" class="page active">
+            <div class="bg-white p-6 rounded-xl shadow-lg">
+                <h2 class="text-2xl font-semibold mb-4 text-gray-700">Input Absensi Harian</h2>
+                
+                <!-- Pilihan Tanggal -->
+                <div class="mb-6">
+                    <label for="absen-date" class="block text-sm font-medium text-gray-600 mb-1">Pilih Tanggal:</label>
+                    <input type="date" id="absen-date" class="w-full sm:w-64 p-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500">
+                </div>
+                
+                <!-- Daftar Siswa untuk Absensi -->
+                <div id="attendance-list" class="space-y-4">
+                    <!-- Daftar siswa akan dimuat di sini oleh JavaScript -->
+                    <p class="text-gray-500 italic">Silakan tambahkan siswa di tab "Manajemen Siswa" terlebih dahulu.</p>
+                </div>
+
+                <!-- Tombol Simpan -->
+                <div class="mt-8 text-right">
+                    <button id="save-attendance" class="bg-blue-600 text-white font-semibold py-2 px-6 rounded-lg shadow-md hover:bg-blue-700 transition duration-300 disabled:opacity-50 disabled:cursor-not-allowed">
+                        Simpan Absensi
+                    </button>
+                </div>
+            </div>
+        </main>
+
+        <!-- === HALAMAN 2: MANAJEMEN SISWA === -->
+        <main id="page-siswa" class="page">
+            <div class="bg-white p-6 rounded-xl shadow-lg">
+                <h2 class="text-2xl font-semibold mb-4 text-gray-700">Manajemen Daftar Siswa</h2>
+                
+                <!-- Form Tambah Siswa -->
+                <div class="mb-6 flex flex-col sm:flex-row gap-2">
+                    <input type="text" id="new-student-name" placeholder="Masukkan nama siswa baru (35 siswa)" class="flex-grow p-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500">
+                    <button id="add-student" class="bg-green-600 text-white font-medium py-2 px-4 rounded-md hover:bg-green-700 transition duration-300">
+                        Tambah Siswa
+                    </button>
+                </div>
+                
+                <!-- Daftar Siswa yang Sudah Ada -->
+                <h3 class="text-lg font-semibold text-gray-600 mb-2">Daftar Siswa Saat Ini (<span id="student-count">0</span>/35)</h3>
+                <div id="student-management-list" class="space-y-2 max-h-96 overflow-y-auto">
+                    <!-- Daftar siswa akan dimuat di sini oleh JavaScript -->
+                    <p class="text-gray-500 italic">Belum ada siswa.</p>
+                </div>
+            </div>
+        </main>
+
+        <!-- === HALAMAN 3: REKAPITULASI === -->
+        <main id="page-rekap" class="page">
+            <div class="bg-white p-6 rounded-xl shadow-lg">
+                <h2 class="text-2xl font-semibold mb-4 text-gray-700">Rekapitulasi Absensi</h2>
+                
+                <!-- Pilihan Tanggal untuk Rekap -->
+                <div class="mb-6">
+                    <label for="rekap-date" class="block text-sm font-medium text-gray-600 mb-1">Lihat Rekap Tanggal:</label>
+                    <input type="date" id="rekap-date" class="w-full sm:w-64 p-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500">
+                </div>
+
+                <!-- Hasil Rekapitulasi -->
+                <div id="rekap-summary" class="mb-6 p-4 bg-gray-50 rounded-lg hidden">
+                    <!-- Ringkasan Hadir, Izin, Alpha dimuat di sini -->
+                </div>
+
+                <div id="rekap-display" class="space-y-2">
+                    <!-- Daftar rekap per siswa dimuat di sini -->
+                    <p class="text-gray-500 italic">Pilih tanggal untuk melihat rekapitulasi.</p>
+                </div>
+            </div>
+        </main>
+
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // === Referensi ELEMEN DOM ===
+            const tabButtons = document.querySelectorAll('.tab-btn');
+            const pages = document.querySelectorAll('.page');
+            const addStudentBtn = document.getElementById('add-student');
+            const newStudentInput = document.getElementById('new-student-name');
+            const studentMgmtList = document.getElementById('student-management-list');
+            const studentCount = document.getElementById('student-count');
+            const attendanceList = document.getElementById('attendance-list');
+            const saveAttendanceBtn = document.getElementById('save-attendance');
+            const absenDateInput = document.getElementById('absen-date');
+            const rekapDateInput = document.getElementById('rekap-date');
+            const rekapDisplay = document.getElementById('rekap-display');
+            const rekapSummary = document.getElementById('rekap-summary');
+            const successMessage = document.getElementById('success-message');
+
+            // === STATE APLIKASI ===
+            let students = []; // Daftar siswa { id: 123, name: "Budi" }
+            let attendanceRecords = {}; // { "2025-11-19": { "123": "hadir", "124": "alpha" } }
+
+            // === FUNGSI Inisialisasi ===
+            function initializeApp() {
+                loadStudents();
+                loadAttendance();
+                setDefaultDate();
+                addEventListeners();
+                renderStudentManagementList();
+                renderAttendanceList();
+            }
+
+            // === FUNGSI PENDUKUNG ===
+            
+            // Set tanggal hari ini sebagai default
+            function setDefaultDate() {
+                const today = new Date().toISOString().split('T')[0];
+                absenDateInput.value = today;
+                rekapDateInput.value = today;
+            }
+
+            // Memuat data dari localStorage
+            function loadStudents() {
+                students = JSON.parse(localStorage.getItem('students')) || [];
+            }
+            function saveStudents() {
+                localStorage.setItem('students', JSON.stringify(students));
+            }
+            function loadAttendance() {
+                attendanceRecords = JSON.parse(localStorage.getItem('attendanceRecords')) || {};
+            }
+            function saveAttendance() {
+                localStorage.setItem('attendanceRecords', JSON.stringify(attendanceRecords));
+            }
+            
+            // Menampilkan pesan sukses
+            function showSuccessMessage(message) {
+                successMessage.textContent = message;
+                successMessage.classList.remove('hidden');
+                setTimeout(() => {
+                    successMessage.classList.add('hidden');
+                }, 3000);
+            }
+
+            // === FUNGSI EVENT LISTENERS ===
+            function addEventListeners() {
+                // Navigasi Tab
+                tabButtons.forEach(button => {
+                    button.addEventListener('click', () => switchTab(button.dataset.tab));
+                });
+
+                // Manajemen Siswa
+                addStudentBtn.addEventListener('click', handleAddStudent);
+                newStudentInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') handleAddStudent();
+                });
+                
+                // Input Absensi
+                absenDateInput.addEventListener('change', renderAttendanceList);
+                saveAttendanceBtn.addEventListener('click', handleSaveAttendance);
+                
+                // Rekapitulasi
+                rekapDateInput.addEventListener('change', renderRekap);
+            }
+
+            // === FUNGSI LOGIKA INTI ===
+
+            // Logika Pindah Tab
+            function switchTab(targetTab) {
+                pages.forEach(page => {
+                    page.classList.toggle('active', page.id === `page-${targetTab}`);
+                });
+                tabButtons.forEach(button => {
+                    if (button.dataset.tab === targetTab) {
+                        button.classList.add('bg-blue-600', 'text-white');
+                        button.classList.remove('bg-gray-100', 'text-gray-600', 'hover:bg-gray-200');
+                    } else {
+                        button.classList.remove('bg-blue-600', 'text-white');
+                        button.classList.add('bg-gray-100', 'text-gray-600', 'hover:bg-gray-200');
+                    }
+                });
+                // Auto-refresh rekap saat pindah tab
+                if (targetTab === 'rekap') {
+                    renderRekap();
+                }
+            }
+
+            // --- Logika Manajemen Siswa ---
+            function renderStudentManagementList() {
+                studentMgmtList.innerHTML = ''; // Kosongkan list
+                studentCount.textContent = students.length;
+
+                if (students.length === 0) {
+                    studentMgmtList.innerHTML = '<p class="text-gray-500 italic">Belum ada siswa.</p>';
+                    return;
+                }
+                
+                students.sort((a, b) => a.name.localeCompare(b.name)).forEach(student => {
+                    const studentEl = document.createElement('div');
+                    studentEl.className = 'flex justify-between items-center p-3 bg-gray-50 rounded-lg border';
+                    studentEl.innerHTML = `
+                        <span class="text-gray-800">${student.name}</span>
+                        <button data-id="${student.id}" class="delete-student-btn text-red-500 hover:text-red-700 font-medium text-sm">
+                            Hapus
+                        </button>
+                    `;
+                    studentMgmtList.appendChild(studentEl);
+                });
+
+                // Tambahkan event listener untuk tombol hapus
+                document.querySelectorAll('.delete-student-btn').forEach(btn => {
+                    btn.addEventListener('click', () => handleDeleteStudent(btn.dataset.id));
+                });
+            }
+
+            function handleAddStudent() {
+                const name = newStudentInput.value.trim();
+                if (name) {
+                    if (students.length >= 35) {
+                        alert("Batas maksimum 35 siswa telah tercapai.");
+                        return;
+                    }
+                    const newStudent = {
+                        id: Date.now().toString(),
+                        name: name
+                    };
+                    students.push(newStudent);
+                    saveStudents();
+                    renderStudentManagementList();
+                    renderAttendanceList(); // Update juga list di halaman absensi
+                    newStudentInput.value = '';
+                } else {
+                    alert("Nama siswa tidak boleh kosong.");
+                }
+            }
+            
+            function handleDeleteStudent(id) {
+                // Konfirmasi sebelum hapus
+                const student = students.find(s => s.id === id);
+                if (!student) return;
+                
+                if (confirm(`Apakah Anda yakin ingin menghapus siswa "${student.name}"? Data absensi siswa ini juga akan terhapus.`)) {
+                    students = students.filter(s => s.id !== id);
+                    
+                    // Hapus data absensi terkait siswa ini
+                    Object.keys(attendanceRecords).forEach(date => {
+                        if (attendanceRecords[date][id]) {
+                            delete attendanceRecords[date][id];
+                        }
+                    });
+
+                    saveStudents();
+                    saveAttendance();
+                    renderStudentManagementList();
+                    renderAttendanceList(); // Update list di halaman absensi
+                    renderRekap(); // Update rekap jika sedang dilihat
+                }
+            }
+
+            // --- Logika Input Absensi ---
+            function renderAttendanceList() {
+                attendanceList.innerHTML = ''; // Kosongkan list
+                const selectedDate = absenDateInput.value;
+                
+                if (students.length === 0) {
+                    attendanceList.innerHTML = '<p class="text-gray-500 italic">Silakan tambahkan siswa di tab "Manajemen Siswa" terlebih dahulu.</p>';
+                    saveAttendanceBtn.disabled = true;
+                    return;
+                }
+
+                saveAttendanceBtn.disabled = false;
+                const recordsForDate = attendanceRecords[selectedDate] || {};
+
+                students.sort((a, b) => a.name.localeCompare(b.name)).forEach(student => {
+                    const currentStatus = recordsForDate[student.id] || 'hadir'; // Default 'hadir'
+                    
+                    const studentEl = document.createElement('div');
+                    studentEl.className = 'grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-4 p-4 border rounded-lg shadow-sm';
+                    studentEl.innerHTML = `
+                        <span class="font-medium text-gray-800 self-center">${student.name}</span>
+                        <div class="flex flex-wrap gap-2">
+                            <!-- Hadir -->
+                            <input type="radio" id="hadir-${student.id}" name="status-${student.id}" value="hadir" class="status-radio hidden" ${currentStatus === 'hadir' ? 'checked' : ''}>
+                            <label for="hadir-${student.id}" class="flex-1 text-center py-2 px-3 rounded-md cursor-pointer transition-all duration-200 border-2 ${currentStatus === 'hadir' ? 'bg-green-100 border-green-500 text-green-700 font-semibold' : 'bg-white border-gray-300 text-gray-600 hover:bg-gray-50'}">
+                                Hadir
+                            </label>
+                            
+                            <!-- Izin -->
+                            <input type="radio" id="izin-${student.id}" name="status-${student.id}" value="izin" class="status-radio hidden" ${currentStatus === 'izin' ? 'checked' : ''}>
+                            <label for="izin-${student.id}" class="flex-1 text-center py-2 px-3 rounded-md cursor-pointer transition-all duration-200 border-2 ${currentStatus === 'izin' ? 'bg-yellow-100 border-yellow-500 text-yellow-700 font-semibold' : 'bg-white border-gray-300 text-gray-600 hover:bg-gray-50'}">
+                                Izin
+                            </label>
+                            
+                            <!-- Alpha -->
+                            <input type="radio" id="alpha-${student.id}" name="status-${student.id}" value="alpha" class="status-radio hidden" ${currentStatus === 'alpha' ? 'checked' : ''}>
+                            <label for="alpha-${student.id}" class="flex-1 text-center py-2 px-3 rounded-md cursor-pointer transition-all duration-200 border-2 ${currentStatus === 'alpha' ? 'bg-red-100 border-red-500 text-red-700 font-semibold' : 'bg-white border-gray-300 text-gray-600 hover:bg-gray-50'}">
+                                Alpha
+                            </label>
+                        </div>
+                    `;
+                    
+                    // Tambahkan event listener untuk mengubah style label saat radio dipilih
+                    studentEl.querySelectorAll('input[type="radio"]').forEach(radio => {
+                        radio.addEventListener('change', (e) => {
+                            const labels = e.target.closest('.flex').querySelectorAll('label');
+                            labels.forEach(label => {
+                                label.classList.remove('bg-green-100', 'border-green-500', 'text-green-700', 'font-semibold', 'bg-yellow-100', 'border-yellow-500', 'text-yellow-700', 'bg-red-100', 'border-red-500', 'text-red-700');
+                                label.classList.add('bg-white', 'border-gray-300', 'text-gray-600');
+                            });
+
+                            const selectedLabel = document.querySelector(`label[for="${e.target.id}"]`);
+                            if (e.target.value === 'hadir') {
+                                selectedLabel.classList.add('bg-green-100', 'border-green-500', 'text-green-700', 'font-semibold');
+                            } else if (e.target.value === 'izin') {
+                                selectedLabel.classList.add('bg-yellow-100', 'border-yellow-500', 'text-yellow-700', 'font-semibold');
+                            } else if (e.target.value === 'alpha') {
+                                selectedLabel.classList.add('bg-red-100', 'border-red-500', 'text-red-700', 'font-semibold');
+                            }
+                        });
+                    });
+                    
+                    attendanceList.appendChild(studentEl);
+                });
+            }
+
+            function handleSaveAttendance() {
+                const selectedDate = absenDateInput.value;
+                if (!selectedDate) {
+                    alert("Silakan pilih tanggal terlebih dahulu.");
+                    return;
+                }
+                
+                let recordsForDate = attendanceRecords[selectedDate] || {};
+                
+                students.forEach(student => {
+                    const selectedStatus = document.querySelector(`input[name="status-${student.id}"]:checked`);
+                    if (selectedStatus) {
+                        recordsForDate[student.id] = selectedStatus.value;
+                    }
+                });
+                
+                attendanceRecords[selectedDate] = recordsForDate;
+                saveAttendance();
+                showSuccessMessage("Absensi untuk tanggal " + selectedDate + " berhasil disimpan!");
+            }
+
+            // --- Logika Rekapitulasi ---
+            function renderRekap() {
+                rekapDisplay.innerHTML = '';
+                rekapSummary.innerHTML = '';
+                rekapSummary.classList.add('hidden');
+                
+                const selectedDate = rekapDateInput.value;
+                if (!selectedDate) {
+                    rekapDisplay.innerHTML = '<p class="text-gray-500 italic">Pilih tanggal untuk melihat rekapitulasi.</p>';
+                    return;
+                }
+                
+                const recordsForDate = attendanceRecords[selectedDate] || {};
+                
+                if (students.length === 0) {
+                    rekapDisplay.innerHTML = '<p class="text-gray-500 italic">Belum ada siswa terdaftar.</p>';
+                    return;
+                }
+                
+                if (Object.keys(recordsForDate).length === 0) {
+                    rekapDisplay.innerHTML = `<p class="text-gray-500 italic">Belum ada data absensi untuk tanggal ${selectedDate}.</p>`;
+                    return;
+                }
+
+                let hadirCount = 0;
+                let izinCount = 0;
+                let alphaCount = 0;
+                let notRecordedCount = 0;
+
+                students.sort((a, b) => a.name.localeCompare(b.name)).forEach(student => {
+                    const status = recordsForDate[student.id];
+                    let statusText = '';
+                    let statusClass = '';
+                    
+                    if (status === 'hadir') {
+                        hadirCount++;
+                        statusText = 'Hadir';
+                        statusClass = 'bg-green-100 text-green-700';
+                    } else if (status === 'izin') {
+                        izinCount++;
+                        statusText = 'Izin';
+                        statusClass = 'bg-yellow-100 text-yellow-700';
+                    } else if (status === 'alpha') {
+                        alphaCount++;
+                        statusText = 'Alpha';
+                        statusClass = 'bg-red-100 text-red-700';
+                    } else {
+                        notRecordedCount++;
+                        statusText = 'Belum Terekam';
+                        statusClass = 'bg-gray-100 text-gray-500';
+                    }
+                    
+                    const rekapEl = document.createElement('div');
+                    rekapEl.className = 'flex justify-between items-center p-3 bg-white rounded-lg border';
+                    rekapEl.innerHTML = `
+                        <span class="text-gray-800">${student.name}</span>
+                        <span class_w="font-medium py-1 px-3 rounded-full text-sm ${statusClass}">
+                            ${statusText}
+                        </span>
+                    `;
+                    rekapDisplay.appendChild(rekapEl);
+                });
+
+                // Tampilkan ringkasan
+                rekapSummary.innerHTML = `
+                    <h3 class="font-semibold text-lg mb-2">Ringkasan Tanggal ${selectedDate}</h3>
+                    <div class="flex flex-wrap gap-4">
+                        <span class="font-medium text-green-600">Hadir: ${hadirCount}</span>
+                        <span class="font-medium text-yellow-600">Izin: ${izinCount}</span>
+                        <span class="font-medium text-red-600">Alpha: ${alphaCount}</span>
+                        ${notRecordedCount > 0 ? `<span class="font-medium text-gray-500">Belum Terekam: ${notRecordedCount}</span>` : ''}
+                    </div>
+                `;
+                rekapSummary.classList.remove('hidden');
+            }
+
+            // Jalankan aplikasi
+            initializeApp();
+        });
+    </script>
+</body>
+</html>
